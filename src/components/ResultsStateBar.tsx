@@ -7,6 +7,25 @@ import t from '../utils/i18n';
 import AppGridFilterBar from './AppGridFilterBar';
 import AdaptiveNavGlyph from './AdaptiveNavGlyph';
 
+const SafeMarquee: typeof Marquee = Marquee ?? (({ children, style, className }) => (
+  <span
+    className={className}
+    style={{
+      display: 'inline-block',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      ...style,
+    }}
+  >
+    {children}
+  </span>
+));
+
+if (!Marquee) {
+  console.warn('[SGDB-COMPAT] Marquee missing');
+}
+
 const strGameSelected = t('MSG_GAME_SELECTED', 'Selected {gameName}');
 const strFilterActive = t('MSG_ASSETS_FILTERED', 'Some assets may be hidden due to filter');
 const strFilterAndGame = t('MSG_GAME_SELECTED_AND_ASSETS_FILTERED', 'Selected {gameName} with filter');
@@ -22,7 +41,7 @@ const ResultsStateBar: FC<{
     return (
       <AppGridFilterBar style={{ marginTop: '1em' }} onClick={onClick}>
         {reactStringReplace(strGameSelected, '{gameName}', (_, i) => (
-          <Marquee key={i} fadeLength={5} style={{ maxWidth: '350px' }}>&quot;{selectedGame.name}&quot;</Marquee>
+          <SafeMarquee key={i} fadeLength={5} style={{ maxWidth: '350px' }}>&quot;{selectedGame.name}&quot;</SafeMarquee>
         ))}
         <AdaptiveNavGlyph button={2} bAllowKeyboard />
       </AppGridFilterBar>
@@ -40,7 +59,7 @@ const ResultsStateBar: FC<{
     return (
       <AppGridFilterBar style={{ marginTop: '1em' }} onClick={onClick}>
         {reactStringReplace(strFilterAndGame, '{gameName}', (_, i) => (
-          <Marquee key={i} fadeLength={5} style={{ maxWidth: '350px' }}>&quot;{selectedGame.name}&quot;</Marquee>
+          <SafeMarquee key={i} fadeLength={5} style={{ maxWidth: '350px' }}>&quot;{selectedGame.name}&quot;</SafeMarquee>
         ))}
         <AdaptiveNavGlyph button={2} bAllowKeyboard />
       </AppGridFilterBar>
