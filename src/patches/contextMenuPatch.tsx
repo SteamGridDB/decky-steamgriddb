@@ -3,7 +3,7 @@ import {
   fakeRenderComponent,
   findInReactTree,
   findModuleByExport,
-  Export,
+  findModuleExport,
   MenuItem,
   Navigation,
   Patch,
@@ -74,6 +74,11 @@ const patchMenuItems = (menuItems: any[], appid: number) => {
  * @returns A patch to remove when the plugin dismounts.
  */
 const contextMenuPatch = (LibraryContextMenu: any) => {
+  if (typeof LibraryContextMenu?.prototype?.render !== 'function') {
+    console.warn('[SteamGridDB] Library context menu unavailable; skipping menu patch');
+    return;
+  }
+
   const patches: {
     outer?: Patch,
     inner?: Patch,
@@ -139,12 +144,46 @@ const contextMenuPatch = (LibraryContextMenu: any) => {
 /**
  * Game context menu component.
  */
-export const LibraryContextMenu = fakeRenderComponent(
-  Object.values(
-    findModuleByExport((e: Export) => e?.toString && e.toString().includes('().LibraryContextMenu'))
-  ).find((sibling) => (
-    sibling?.toString().includes('navigator:')
-  )) as FC
-).type;
+const isViteMenuWrapper = (value: unknown): boolean => {
+  if (typeof value !== 'function') return false;
+  const source = Function.prototype.toString.call(value);
+  return source.length < 220 && ['navigator:', 'instance:', '...'].every((marker) => source.includes(marker));
+};
+
+// Only patch components that actually expose the class render method.
+const resolveMenuCandidate = (find: () => unknown): any => {
+  try {
+    const wrapper = find();
+    if (typeof wrapper !== 'function') return;
+    const component = fakeRenderComponent(wrapper as FC)?.type as any;
+    if (typeof component?.prototype?.render === 'function') return component;
+  } catch (error) {
+    console.debug('[SteamGridDB] Context menu lookup failed', error);
+  }
+};
+
+const resolveLibraryContextMenu = () => {
+  // Keep the original lookup for webpack-based Steam clients.
+  const legacy = resolveMenuCandidate(() => {
+    const module = findModuleByExport((value: unknown) =>
+      typeof value === 'function' && value.toString().includes('().LibraryContextMenu'));
+    return Object.values(module ?? {}).find((value) =>
+      typeof value === 'function' && value.toString().includes('navigator:'));
+  });
+  if (legacy) return legacy;
+
+  const exported = resolveMenuCandidate(() => findModuleExport(isViteMenuWrapper));
+  if (exported) return exported;
+
+  // Decky UI 5 exposes module-scope variables; older loaders do not.
+  // Keep the v4 type dependency and feature-detect the runtime API.
+  // Wrapper signature informed by Decky-Metadata issue #82 / commit 3cf259c.
+  const dfl = (window as Window & {
+    DFL?: { findVar?: (filter: (value: unknown) => boolean) => unknown };
+  }).DFL;
+  return resolveMenuCandidate(() => dfl?.findVar?.(isViteMenuWrapper));
+};
+
+export const LibraryContextMenu = resolveLibraryContextMenu();
 
 export default contextMenuPatch;

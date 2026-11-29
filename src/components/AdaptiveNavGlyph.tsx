@@ -32,7 +32,7 @@ if (!glyphModules) {
   glyphModules = Array.from(glyphModulesOld).flatMap((mod) => Object.values(mod));
 }
 
-const AdaptiveNavGlyph = Object.values(glyphModules).find((mod: Module) => {
+const ResolvedAdaptiveNavGlyph = Object.values(glyphModules).find((mod: Module) => {
   if (typeof mod?.type !== 'function') return false;
 
   try {
@@ -52,5 +52,12 @@ const AdaptiveNavGlyph = Object.values(glyphModules).find((mod: Module) => {
     return false;
   }
 }) as React.ComponentType<AdaptiveNavGlyphProps>;
+
+if (!ResolvedAdaptiveNavGlyph) {
+  console.warn('[SGDB-COMPAT] AdaptiveNavGlyph missing');
+}
+
+const AdaptiveNavGlyph: React.ComponentType<AdaptiveNavGlyphProps> =
+  ResolvedAdaptiveNavGlyph ?? (() => null);
 
 export default AdaptiveNavGlyph;
