@@ -43,6 +43,7 @@ const patchDeepComponent = (element: any, cacheKey: string, patcher: (args: any[
 };
 
 export const addSquareLibraryPatch = (mounting = false) => {
+  if (patch) return;
   patch = routerHook.addPatch('/library', (props) => {
     addStyle('sgdb-square-capsules-library', `
       .${gamepadLibraryClasses.GamepadLibrary} .${libraryAssetImageClasses.Container}.${libraryAssetImageClasses.PortraitImage} {
