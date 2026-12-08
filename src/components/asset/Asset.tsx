@@ -24,6 +24,7 @@ export interface AssetProps extends FooterLegendProps, Omit<FocusableProps, 'chi
   humor?: boolean;
   epilepsy?: boolean;
   onImgError?: React.ReactEventHandler<HTMLImageElement>;
+  onImgLoad?: React.ReactEventHandler<HTMLImageElement>;
 }
 
 const Asset: FC<AssetProps> = ({
@@ -41,6 +42,7 @@ const Asset: FC<AssetProps> = ({
   humor,
   epilepsy,
   onImgError,
+  onImgLoad,
   ...rest
 }) => (
   <div className="asset-box-wrap">
@@ -89,6 +91,7 @@ const Asset: FC<AssetProps> = ({
         unloadWhenOutside
         blurBackground
         onError={onImgError}
+        onLoad={onImgLoad}
       />
     </Focusable>
     {author && (
