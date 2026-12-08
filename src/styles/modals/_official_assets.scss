@@ -17,5 +17,16 @@
       max-width: 100%;
     }
   }
+  .info {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .meta {
+    text-transform: capitalize;
+    opacity: .5;
+    font-size: .8em;
+    text-align: right;
+  }
   @include mixins.asset;
 }
