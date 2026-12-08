@@ -129,7 +129,7 @@ const SteamModalImageSection: FC<{
           </DialogButtonPrimary>
           <span className="meta">
             {[
-              selectedImg.split('?')[0].split('.').pop()?.toUpperCase().replace('JPG', 'JPEG'),
+              selectedImg.match(/\.(\w+)(?=\?|$)/)?.[1].toUpperCase().replace('JPG', 'JPEG'),
               'Official',
               imgSize,
             ].filter(Boolean).join(' • ')}
