@@ -6,6 +6,9 @@
     &.grid_l {
       max-width: 60%;
     }
+    &.icon {
+      max-width: 40%;
+    }
     @at-root .MediumWindow &.grid_p {
       max-width: 39%;
     }
