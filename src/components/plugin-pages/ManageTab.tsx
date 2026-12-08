@@ -12,6 +12,7 @@ import useSGDB from '../../hooks/useSGDB';
 import t from '../../utils/i18n';
 import LibraryImage from '../asset/LibraryImage';
 import getAppOverview from '../../utils/getAppOverview';
+import bumpSteamIconCacheVersion from '../../utils/bumpSteamIconCacheVersion';
 import { ASSET_TYPE, SGDB_ASSET_TYPE_READABLE } from '../../constants';
 import openFilePicker from '../../utils/openFilePicker';
 import LogoPositionerModal from '../../modals/LogoPositionerModal';
@@ -34,9 +35,8 @@ const AssetBlock: FC<{
     await new Promise((resolve) => setTimeout(resolve, 500));
     const appoverview = await getAppOverview(app.appid);
 
-    if (assetType === 'icon' && appoverview?.icon_hash) {
-      // bump the icon url's cache buster so it gets read from disk again
-      appoverview.local_cache_version = Date.now();
+    if (assetType === 'icon' && appoverview) {
+      bumpSteamIconCacheVersion(appoverview);
     }
 
     setOverview(appoverview);
@@ -138,10 +138,7 @@ const LocalTab: FC = () => {
       const appoverview = await getAppOverview(appId);
       if (!appoverview) return;
 
-      if (appoverview.icon_hash) {
-        // bump the icon url's cache buster so it gets read from disk again
-        appoverview.local_cache_version = Date.now();
-      }
+      bumpSteamIconCacheVersion(appoverview);
 
       setOverview(appoverview);
       const path = await call('get_local_start') as string;
