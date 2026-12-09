@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   MouseEvent,
+  SyntheticEvent,
 } from 'react';
 import {
   ModalRoot,
@@ -36,6 +37,7 @@ const SteamModalImageSection: FC<{
   const [selectedLang, setSelectedLang] = useState<string>(hasEng ? SteamLang('en', 'webapi', langType) as string : languages[0]); // English as default
   const [selectedImg, setSelectedImg] = useState<string>('');
   const [downloading, setDownloading] = useState(false);
+  const [imgSize, setImgSize] = useState('');
   const fallbackAttempted = useRef(false);
 
   const handleDownload = async (evt: Event | MouseEvent) => {
@@ -52,6 +54,15 @@ const SteamModalImageSection: FC<{
       fallbackAttempted.current = true;
     }
   };
+
+  const handleImgLoad = ({ currentTarget }: SyntheticEvent<HTMLImageElement>) => {
+    setImgSize(`${currentTarget.naturalWidth}×${currentTarget.naturalHeight}`);
+  };
+
+  // Reset size when src changes
+  useEffect(() => {
+    setImgSize('');
+  }, [selectedImg]);
 
   // Reset fallback check when changing langs
   useEffect(() => {
@@ -98,6 +109,7 @@ const SteamModalImageSection: FC<{
                   isAnimated={false}
                   isDownloading={downloading}
                   onImgError={handleImgError}
+                  onImgLoad={handleImgLoad}
                   onClick={() => {}}
                   onActivate={() => {}}
                   {...assetProps}
@@ -108,12 +120,21 @@ const SteamModalImageSection: FC<{
         </DialogControlsSection>
       </DialogBody>
       <DialogFooter>
-        <DialogButtonPrimary
-          onClick={handleDownload}
-          onOKActionDescription={t('ACTION_ASSET_APPLY', 'Apply {assetType}').replace('{assetType}', SGDB_ASSET_TYPE_READABLE[assetType])}
-        >
-          {t('ACTION_ASSET_APPLY', 'Apply {assetType}').replace('{assetType}', SGDB_ASSET_TYPE_READABLE[assetType])}
-        </DialogButtonPrimary>
+        <div className="info">
+          <DialogButtonPrimary
+            onClick={handleDownload}
+            onOKActionDescription={t('ACTION_ASSET_APPLY', 'Apply {assetType}').replace('{assetType}', SGDB_ASSET_TYPE_READABLE[assetType])}
+          >
+            {t('ACTION_ASSET_APPLY', 'Apply {assetType}').replace('{assetType}', SGDB_ASSET_TYPE_READABLE[assetType])}
+          </DialogButtonPrimary>
+          <span className="meta">
+            {[
+              selectedImg.match(/\.(\w+)(?=\?|$)/)?.[1].toUpperCase().replace('JPG', 'JPEG'),
+              'Official',
+              imgSize,
+            ].filter(Boolean).join(' • ')}
+          </span>
+        </div>
       </DialogFooter>
     </>
   );
