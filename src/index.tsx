@@ -6,7 +6,7 @@ import MenuIcon from './components/Icons/MenuIcon';
 import { SGDBProvider } from './hooks/useSGDB';
 import { SettingsProvider } from './hooks/useSettings';
 import SGDBPage from './components/plugin-pages/SGDBPage';
-import contextMenuPatch, { LibraryContextMenu } from './patches/contextMenuPatch';
+import contextMenuPatch from './patches/contextMenuPatch';
 import { removeSquareLibraryPatch, addSquareLibraryPatch } from './patches/squareLibraryPatch';
 import { removeHomePatch, addHomePatch } from './patches/homePatch';
 import { addCapsuleGlowPatch } from './patches/capsuleGlowPatch';
@@ -27,7 +27,7 @@ export default definePlugin(() => {
     exact: true,
   });
 
-  const menuPatches = contextMenuPatch(LibraryContextMenu);
+  const menuPatches = contextMenuPatch();
 
   Promise.all([
     getSetting('squares', false),

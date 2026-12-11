@@ -1,8 +1,6 @@
 import {
-  afterPatch,
   findInReactTree,
   findSP,
-  replacePatch,
   callOriginal,
   wrapReactType,
 } from '@decky/ui';
@@ -13,7 +11,7 @@ import { libraryAssetImageClasses, appportraitClasses, homeCarouselClasses, misc
 // import { ASSET_TYPE } from '../constants';
 import { addStyle, removeStyle } from '../utils/styleInjector';
 
-import { rerenderAfterPatchUpdate } from './patchUtils';
+import { rerenderAfterPatchUpdate, safeAfterPatch, safeReplacePatch, safeRoutePatch } from './patchUtils';
 
 let patch: RoutePatch | undefined;
 
@@ -31,7 +29,7 @@ const calculateDefaultCapsuleWidth = (newHeight: number) => {
 };
 
 export const addHomePatch = (mounting = false, square = false, matchFeatured = false, carouselLogo = false) => {
-  if (square) {
+  if (square && appportraitClasses && libraryAssetImageClasses) {
     addStyle('sgdb-square-capsules-home', `
       /* only select home page */
       .${appportraitClasses.InRecentGames} .${libraryAssetImageClasses.Container}.${libraryAssetImageClasses.PortraitImage} {
@@ -42,7 +40,7 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
     removeStyle('sgdb-square-capsules-home');
   }
 
-  if (carouselLogo) {
+  if (carouselLogo && homeCarouselClasses && miscInfoClasses) {
     addStyle('sgdb-carousel-logo', `
       .${homeCarouselClasses.CarouselGameLabelWrapper} {
         /* margin-top: -30px; */
@@ -73,11 +71,11 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
     removeStyle('sgdb-carousel-logo');
   }
 
-  patch = routerHook.addPatch('/library/home', (props) => {
-    afterPatch(props.children, 'type', (_: Record<string, unknown>[], ret?: any) => {
+  patch = routerHook.addPatch('/library/home', safeRoutePatch('Home carousel', (props) => {
+    safeAfterPatch('Home carousel', props.children, 'type', (_: Record<string, unknown>[], ret?: any) => {
       let cache2: any = null;
       wrapReactType(ret);
-      afterPatch(ret.type, 'type', (_: Record<string, unknown>[], ret2?: any) => {
+      safeAfterPatch('Home carousel', ret.type, 'type', (_: Record<string, unknown>[], ret2?: any) => {
         if (cache2) {
           ret2 = cache2;
           return ret2;
@@ -87,7 +85,7 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
         const recents = findInReactTree(ret2, (x) => x?.props && ('autoFocus' in x.props) && ('showBackground' in x.props));
 
         wrapReactType(recents);
-        afterPatch(recents.type, 'type', (_: Record<string, unknown>[], ret3?: any) => {
+        safeAfterPatch('Home carousel', recents.type, 'type', (_: Record<string, unknown>[], ret3?: any) => {
           cache2 = ret2;
 
           if (cache3) {
@@ -96,12 +94,12 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
           }
 
           const p = findInReactTree(ret3, (x) => x?.props?.games && x?.props.onItemFocus);
-          afterPatch(p, 'type', (_: Record<string, unknown>[], ret4?: any) => {
+          safeAfterPatch('Home carousel', p, 'type', (_: Record<string, unknown>[], ret4?: any) => {
             // const cache6: any[] = []; // cache carousel items
             cache3 = ret3;
 
             wrapReactType(ret4);
-            afterPatch(ret4.type, 'type', (_: Record<string, unknown>[], ret5?: any) => {
+            safeAfterPatch('Home carousel', ret4.type, 'type', (_: Record<string, unknown>[], ret5?: any) => {
               const carouselProps = findInReactTree(ret5, (x) => x?.nItemHeight && x?.fnItemRenderer && x?.fnGetColumnWidth);
               const itemHeight = carouselProps.nItemHeight;
               let hasSeparator = false;
@@ -114,7 +112,7 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
                 Can't get the index of the element from `fnItemRenderer`, so we just just check if the current
                 position of the item (`nLeft`) in the carousel is leftmost (0) or out of the screen (negative float)
               */
-              afterPatch(carouselProps, 'fnItemRenderer', (_: Record<string, unknown>[], ret6?: any) => {
+              safeAfterPatch('Home carousel', carouselProps, 'fnItemRenderer', (_: Record<string, unknown>[], ret6?: any) => {
                 if (ret6.props.nLeft <= 0 && ('bFeatured' in ret6.props)) {
                   ret6.props.bFeatured = !matchFeatured;
                 }
@@ -123,6 +121,7 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
                 if (
                   !('bFeatured' in ret6.props) &&
                   ret6.props?.focusable === false &&
+                  homeCarouselClasses &&
                   ret6.props?.className?.includes(homeCarouselClasses.FeaturedSeparator)
                 ) {
                   hasSeparator = true;
@@ -192,7 +191,7 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
                 }
               */
               let siblingWidth = 0;
-              afterPatch(carouselProps, 'fnGetColumnWidth', ([index], colWidth: number) => {
+              safeAfterPatch('Home carousel', carouselProps, 'fnGetColumnWidth', ([index], colWidth: number) => {
                 if (hasSeparator && index === 2) {
                   siblingWidth = colWidth;
                 } else if (!hasSeparator && index === 1) {
@@ -200,14 +199,17 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
                 }
                 return colWidth;
               });
-              replacePatch(carouselProps, 'fnGetColumnWidth', ([index]) => {
+              safeReplacePatch('Home carousel', carouselProps, 'fnGetColumnWidth', ([index]) => {
                 // Leave horizontal grid as wide
                 if (index === 0 && !matchFeatured) return callOriginal;
 
                 /* this is how valve does it -.-
                   height: a - parseInt(or().LabelHeight)
                 */
-                const capsuleHeight = itemHeight - parseInt(homeCarouselClasses.LabelHeight);
+                const labelHeight = parseInt(homeCarouselClasses?.LabelHeight ?? '', 10);
+                // without Steam's label height the capsule size can't be computed, keep Steam's layout
+                if (Number.isNaN(labelHeight)) return callOriginal;
+                const capsuleHeight = itemHeight - labelHeight;
                 // the separator item should not be changed
                 if (index === 1 && hasSeparator) {
                   return callOriginal;
@@ -226,7 +228,7 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
       return ret;
     });
     return props;
-  });
+  }));
 
   // ? Always rerender bc onMount users land here too.
   // rerenderAfterPatchUpdate();
