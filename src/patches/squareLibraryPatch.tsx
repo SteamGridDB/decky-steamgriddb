@@ -1,5 +1,4 @@
 import {
-  afterPatch,
   findInTree,
   findInReactTree,
   wrapReactType,
@@ -10,7 +9,7 @@ import { RoutePatch, routerHook } from '@decky/api';
 import { gamepadLibraryClasses, libraryAssetImageClasses } from '../static-classes';
 import { addStyle } from '../utils/styleInjector';
 
-import { rerenderAfterPatchUpdate } from './patchUtils';
+import { rerenderAfterPatchUpdate, safeAfterPatch, safeRoutePatch } from './patchUtils';
 
 let patch: RoutePatch | undefined;
 
@@ -35,7 +34,7 @@ const patchDeepComponent = (element: any, cacheKey: string, patcher: (args: any[
 
   try {
     wrapReactType(element.type);
-    afterPatch(element, 'type', patcher);
+    safeAfterPatch('Square library', element, 'type', patcher);
     tabContentCache.set(cacheKey, element.type);
   } catch (e) {
     console.error('[Square Art] Failed to patch component:', e);
@@ -43,19 +42,19 @@ const patchDeepComponent = (element: any, cacheKey: string, patcher: (args: any[
 };
 
 export const addSquareLibraryPatch = (mounting = false) => {
-  patch = routerHook.addPatch('/library', (props) => {
-    addStyle('sgdb-square-capsules-library', `
+  patch = routerHook.addPatch('/library', safeRoutePatch('Square library', (props) => {
+    if (gamepadLibraryClasses && libraryAssetImageClasses) addStyle('sgdb-square-capsules-library', `
       .${gamepadLibraryClasses.GamepadLibrary} .${libraryAssetImageClasses.Container}.${libraryAssetImageClasses.PortraitImage} {
         padding-top: 100% !important;
         height: 0 !important;
       }
     `);
 
-    afterPatch(props.children, 'type', (_: Record<string, unknown>[], ret?: any) => {
+    safeAfterPatch('Square library', props.children, 'type', (_: Record<string, unknown>[], ret?: any) => {
 
       let tabsWrapperCache: any = null;
 
-      afterPatch(ret, 'type', (_: Record<string, unknown>[], ret2?: any) => {
+      safeAfterPatch('Square library', ret, 'type', (_: Record<string, unknown>[], ret2?: any) => {
 
         if (tabsWrapperCache) {
           ret2.type = tabsWrapperCache;
@@ -64,7 +63,7 @@ export const addSquareLibraryPatch = (mounting = false) => {
 
         wrapReactType(ret2);
 
-        afterPatch(ret2.type, 'type', (_: Record<string, unknown>[], ret3?: any) => {
+        safeAfterPatch('Square library', ret2.type, 'type', (_: Record<string, unknown>[], ret3?: any) => {
           tabsWrapperCache = ret2.type;
 
           const { tabs, activeTab } = findInReactTree(ret3, (x) => x?.tabs && x?.activeTab);
@@ -148,7 +147,7 @@ export const addSquareLibraryPatch = (mounting = false) => {
       return ret;
     });
     return props;
-  });
+  }));
 
   if (!mounting) rerenderAfterPatchUpdate();
 };

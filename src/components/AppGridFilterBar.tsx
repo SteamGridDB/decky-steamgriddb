@@ -1,9 +1,17 @@
 import { findModuleExport, Export } from '@decky/ui';
 import { FC, HTMLAttributes } from 'react';
 
-export const appGridFilterHeaderClass = findModuleExport((e: Export, name: any) => typeof e === 'string' && name === 'AppGridFilterHeader');
+import { gamepadLibraryClasses } from '../static-classes';
+import { tryFind } from '../utils/steamInternals';
 
-const appGridFilterTextClass = findModuleExport((e: Export, name: any) => typeof e === 'string' && name === 'AppGridFilterText');
+// @decky/ui class maps first (ES-module Steam), then the old webpack string exports.
+const findFilterClass = (name: string): string | undefined =>
+  gamepadLibraryClasses?.[name] ??
+  tryFind(() => findModuleExport((e: Export, exportName: any) => typeof e === 'string' && exportName === name));
+
+export const appGridFilterHeaderClass = findFilterClass('AppGridFilterHeader');
+
+const appGridFilterTextClass = findFilterClass('AppGridFilterText');
 
 const AppGridFilterBar: FC<HTMLAttributes<HTMLDivElement>> = ({ children, ...rest }) => (
   <div {...rest}>

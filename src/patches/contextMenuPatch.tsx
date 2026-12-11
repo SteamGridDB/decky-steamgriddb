@@ -1,150 +1,83 @@
 import {
   afterPatch,
   fakeRenderComponent,
-  findInReactTree,
   findModuleByExport,
   Export,
   MenuItem,
   Navigation,
-  Patch,
-  findInTree,
 } from '@decky/ui';
-import { FC } from 'react';
 
 import t from '../utils/i18n';
-import log from '../utils/log';
+import { warnOnce } from '../utils/log';
+import { findExportOrVar, fnSource, tryFind } from '../utils/steamInternals';
 
-// Always add before "Properties..."
-const spliceArtworkItem = (children: any[], appid: number) => {
-  children.find((x: any) => x?.key === 'properties');
-  const propertiesMenuItemIdx = children.findIndex((item) =>
-    findInReactTree(item, (x) => x?.onSelected && x.onSelected.toString().includes('AppProperties'))
-  );
-  // Submenus (e.g. "Manage") have no "Properties...", so leave them alone.
-  if (propertiesMenuItemIdx === -1) return;
-  children.splice(propertiesMenuItemIdx, 0, (
-    <MenuItem
-      key="sgdb-change-artwork"
-      onSelected={() => {
-        Navigation.Navigate(`/steamgriddb/${appid}`);
-      }}
-    >
-      {t('ACTION_CHANGE_ARTWORK', 'Change Artwork...')}
-    </MenuItem>
-  ));
+/*
+  Steam's game context menu is a class component with these methods on both the old webpack client and the
+  ES-module client (SteamOS 3.10 previews, Dec 2026). The class is mobx-observed, so its `render` only runs through
+  the prototype on the first render; `BuildManageSubmenu` is called from inside every render, which makes it a
+  reliable hook. Its result ("Manage ›") is a top-level sibling of "Properties...", so an item returned next to it
+  lands in the main menu, not in the Manage submenu.
+*/
+const isLibraryContextMenu = (value: any): boolean =>
+  typeof value?.prototype?.GetTargetApps === 'function' &&
+  typeof value?.prototype?.GetPrimaryActionMenuItem === 'function' &&
+  typeof value?.prototype?.BuildManageSubmenu === 'function';
+
+// Webpack Steam: an exported wrapper (`navigator:` prop) renders the unexported menu class.
+const findWebpackLibraryContextMenu = (): any => {
+  const module = findModuleByExport((e: Export) => fnSource(e).includes('().LibraryContextMenu'));
+  const wrapper = Object.values(module ?? {}).find((sibling) => fnSource(sibling).includes('navigator:'));
+  if (typeof wrapper !== 'function') return undefined;
+  return fakeRenderComponent(wrapper as any)?.type;
 };
 
-// Check if correct menu by looking at the code of the onSelected function
-// Should be enough to ignore the screenshots and other menus.
-const isOpeningAppContextMenu = (items: any[]) => {
-  if (!items?.length) {
-    return false;
-  }
-  return !!findInReactTree(items, (x) => x?.props?.onSelected && x?.props?.onSelected.toString().includes('launchSource'));
-};
-
-const handleItemDupes = (items: any[]) => {
-  const sgdbIdx = items.findIndex((x: any) => x?.key === 'sgdb-change-artwork');
-  if (sgdbIdx != -1) items.splice(sgdbIdx, 1);
-};
-
-const patchMenuItems = (menuItems: any[], appid: number) => {
-  let updatedAppid: number = appid;
-  // find the first menu component that has the correct appid, sometimes the one passed is cached from another context menu
-  const parentOverview = menuItems.find((x: any) => x?._owner?.pendingProps?.overview?.appid &&
-    x._owner.pendingProps.overview.appid !== appid
-  );
-  // if found then use that appid
-  if (parentOverview) {
-    updatedAppid = parentOverview._owner.pendingProps.overview.appid;
-  }
-  // Oct 2025 client
-  if (updatedAppid === appid) {
-    const foundApp = findInTree(menuItems, (x) => x?.app?.appid, { walkable: ['props', 'children'] });
-    if (foundApp) {
-      updatedAppid = foundApp.app.appid;
-    }
-  }
-  spliceArtworkItem(menuItems, updatedAppid);
+export const findLibraryContextMenu = (): any => {
+  // ES-module Steam keeps the class in module scope (found via @decky/ui 5 findVar); older clients may export it.
+  const direct = findExportOrVar(isLibraryContextMenu);
+  if (direct) return direct;
+  const wrapped = tryFind(findWebpackLibraryContextMenu);
+  return isLibraryContextMenu(wrapped) ? wrapped : undefined;
 };
 
 /**
- * Patches the game context menu.
- * @param LibraryContextMenu The game context menu.
+ * Adds "Change Artwork..." to the game context menu, right after "Manage ›" (before "Properties...").
+ * Never throws: if Steam's menu can't be found the plugin keeps working without the menu entry.
  * @returns A patch to remove when the plugin dismounts.
  */
-const contextMenuPatch = (LibraryContextMenu: any) => {
-  const patches: {
-    outer?: Patch,
-    inner?: Patch,
-    unpatch: () => void;
-  } = { unpatch: () => {return null;} };
-  patches.outer = afterPatch(LibraryContextMenu.prototype, 'render', (_: Record<string, unknown>[], component: any) => {
-    log(component);
-    let appid: number = 1018880;
-    if (component._owner) {
-      appid = component._owner.pendingProps.overview.appid;
-    } else {
-      // Oct 2025 client
-      const foundApp = findInTree(component.props.children, (x) => x?.app?.appid, { walkable: ['props', 'children'] });
-      if (foundApp) {
-        appid = foundApp.app.appid;
+const contextMenuPatch = (): { unpatch: () => void } => {
+  try {
+    const LibraryContextMenu = findLibraryContextMenu();
+    if (!LibraryContextMenu) throw new Error('Steam\'s game context menu was not found');
+
+    return afterPatch(LibraryContextMenu.prototype, 'BuildManageSubmenu', ([apps]: any[], submenu: any) => {
+      try {
+        // only for a single game, like Steam's own "Properties..."
+        if (!Array.isArray(apps) || apps.length !== 1) return submenu;
+        const appid = apps[0]?.appid;
+        if (!Number.isSafeInteger(appid) || appid <= 0) return submenu;
+        return (
+          <>
+            {submenu}
+            <MenuItem
+              key="sgdb-change-artwork"
+              onSelected={() => {
+                Navigation.Navigate(`/steamgriddb/${appid}`);
+              }}
+            >
+              {t('ACTION_CHANGE_ARTWORK', 'Change Artwork...')}
+            </MenuItem>
+          </>
+        );
+      } catch (err) {
+        warnOnce('contextMenuPatch:render', 'Could not add "Change Artwork..." to the context menu', err);
+        return submenu;
       }
-    }
-
-    if (!patches.inner) {
-      patches.inner = afterPatch(component, 'type', (_: any, ret: any) => {
-        // initial render
-        afterPatch(ret.type.prototype, 'render', (_: any, ret2: any) => {
-          const menuItems = ret2.props.children[0]; // always the first child
-          if (!isOpeningAppContextMenu(menuItems)) return ret2;
-          try {
-            handleItemDupes(menuItems);
-          } catch (error) {
-            return ret2;
-          }
-          patchMenuItems(menuItems, appid);
-          return ret2;
-        });
-
-        // when steam decides to regresh app overview
-        afterPatch(ret.type.prototype, 'shouldComponentUpdate', ([nextProps]: any, shouldUpdate: any) => {
-          try {
-            handleItemDupes(nextProps.children);
-          } catch (error) {
-            // wrong context menu (probably)
-            return shouldUpdate;
-          }
-
-          if (shouldUpdate === true) {
-            patchMenuItems(nextProps.children, appid);
-          }
-
-          return shouldUpdate;
-        });
-        return ret;
-      });
-    } else {
-      spliceArtworkItem(component.props.children, appid);
-    }
-    return component;
-  });
-  patches.unpatch = () => {
-    patches.outer?.unpatch();
-    patches.inner?.unpatch();
-  };
-  return patches;
+    });
+  } catch (err) {
+    // A Steam update should disable this entry point, not the whole plugin.
+    warnOnce('contextMenuPatch', 'Could not patch the game context menu, "Change Artwork..." is unavailable', err);
+    return { unpatch: () => undefined };
+  }
 };
-
-/**
- * Game context menu component.
- */
-export const LibraryContextMenu = fakeRenderComponent(
-  Object.values(
-    findModuleByExport((e: Export) => e?.toString && e.toString().includes('().LibraryContextMenu'))
-  ).find((sibling) => (
-    sibling?.toString().includes('navigator:')
-  )) as FC
-).type;
 
 export default contextMenuPatch;
