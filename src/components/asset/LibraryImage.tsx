@@ -1,5 +1,5 @@
 import { FC, CSSProperties } from 'react';
-import { findModuleExport, Export, IAppOverview } from '@decky/ui';
+import { findVar, IAppOverview } from '@decky/ui';
 
 export interface LibraryImageProps {
   app?: IAppOverview;
@@ -20,6 +20,6 @@ export interface LibraryImageProps {
   style?: CSSProperties;
 }
 
-const LibraryImage = findModuleExport((e: Export) => e?.toString && e.toString().includes('Either rgSources or app must be specified')) as FC<LibraryImageProps>;
+const LibraryImage = findVar((v) => typeof v === 'function' && v.toString().includes('Either rgSources or app must be specified')) as FC<LibraryImageProps>;
 
 export default LibraryImage;
