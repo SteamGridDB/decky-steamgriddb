@@ -11,6 +11,7 @@ import {
   DialogBodyText,
   ToggleField,
   SliderField,
+  libraryAssetImageClasses,
 } from '@decky/ui';
 import { FileSelectionType, openFilePicker } from '@decky/api';
 import { useState, useEffect, VFC, useCallback } from 'react';
@@ -33,7 +34,6 @@ import { addHomePatch, removeHomePatch } from '../../patches/homePatch';
 import { addSquareLibraryPatch, removeSquareLibraryPatch } from '../../patches/squareLibraryPatch';
 import { addCapsuleGlowPatch } from '../../patches/capsuleGlowPatch';
 import { DIMENSIONS } from '../../constants';
-import { appgridClasses } from '../../static-classes';
 
 import GuideVideoField from './GuideVideoField';
 import PanelSocialButton from './PanelSocialButton';
@@ -221,7 +221,7 @@ const QuickAccessSettings: VFC = () => {
             onChange={handleUniformFeaturedToggle}
           />
         </PanelSectionRow>
-        {appgridClasses?.LibraryImageBackgroundGlow && (
+        {libraryAssetImageClasses?.PortraitImage && libraryAssetImageClasses?.GreyBackground && libraryAssetImageClasses?.Container && (
           <PanelSectionRow>
             <SliderField
               label={t('LABEL_CAPSULE_GLOW', 'Capsule Glow')}

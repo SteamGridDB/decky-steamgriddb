@@ -1,15 +1,14 @@
-import { appportraitClasses, appgridClasses } from '../static-classes';
+import { libraryAssetImageClasses } from '@decky/ui';
+
+import { appportraitClasses } from '../static-classes';
 import { updateStyle } from '../utils/styleInjector';
 
 export const addCapsuleGlowPatch = (glowAmount: number) => {
-  if (!appgridClasses?.LibraryImageBackgroundGlow) return;
+  if (!(libraryAssetImageClasses?.PortraitImage && libraryAssetImageClasses?.GreyBackground && libraryAssetImageClasses?.Container)) return;
+  const glowSelector = `.${libraryAssetImageClasses.PortraitImage}.${libraryAssetImageClasses.GreyBackground}.${libraryAssetImageClasses?.Container}`;
   updateStyle('sgdb-capsule-glow', `
-    .${appportraitClasses.HoversEnabled}:hover > .${appgridClasses.LibraryImageBackgroundGlow},
-    .${appportraitClasses.HoversEnabled}.gpfocuswithin > .${appgridClasses.LibraryImageBackgroundGlow},
-
-    /* old steam */
-    .${appportraitClasses.HoversEnabled}:hover + .${appgridClasses.LibraryImageBackgroundGlow},
-    .${appportraitClasses.HoversEnabled}.gpfocuswithin + .${appgridClasses.LibraryImageBackgroundGlow} {
+    .${appportraitClasses.HoversEnabled}:hover > ${glowSelector},
+    .${appportraitClasses.HoversEnabled}.gpfocuswithin > ${glowSelector} {
       opacity: ${glowAmount/100} !important;
     }
   `);
