@@ -4,10 +4,11 @@ import {
   findInReactTree,
   wrapReactType,
   findSP,
+  gamepadLibraryClasses,
+  libraryAssetImageClasses,
 } from '@decky/ui';
 import { RoutePatch, routerHook } from '@decky/api';
 
-import { gamepadLibraryClasses, libraryAssetImageClasses } from '../static-classes';
 import { addStyle } from '../utils/styleInjector';
 
 import { rerenderAfterPatchUpdate } from './patchUtils';
