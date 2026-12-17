@@ -9,6 +9,7 @@ import {
   ReactNode,
 } from 'react';
 import { call, fetchNoCors, toaster } from '@decky/api';
+import { IAppOverview } from '@decky/ui';
 
 import MenuIcon from '../components/Icons/MenuIcon';
 import getAppOverview from '../utils/getAppOverview';
@@ -31,7 +32,7 @@ export const SGDB_API_BASE = process.env.ROLLUP_ENV === 'development' ? 'http://
 export type SGDBContextType = {
   appId: number | null;
   setAppId: React.Dispatch<React.SetStateAction<number | null>>;
-  appOverview: AppStoreAppOverview;
+  appOverview: IAppOverview;
   searchAssets: (assetType: SGDBAssetType, options: {gameId?: number | null, filters?: any, page?: number, signal?: AbortSignal}) => Promise<Array<any>>;
   searchGames: (term: string) => Promise<Array<any>>;
   getSgdbGame: (sgdbGame: any) => Promise<any>;
@@ -101,7 +102,7 @@ export const SGDBContext = createContext({});
 
 export const SGDBProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const [appId, setAppId] = useState<number>(0);
-  const [appOverview, setAppOverview] = useState<AppStoreAppOverview | null>(null);
+  const [appOverview, setAppOverview] = useState<IAppOverview | null>(null);
 
   const clearAsset: SGDBContextType['clearAsset'] = useCallback(async (assetType) => {
     assetType = getAmbiguousAssetType(assetType);

@@ -34,14 +34,3 @@ interface LogoPosition {
   nWidthPct: number;
   nHeightPct: number;
 }
-
-type SteamAppOverview = import('@decky/ui/dist/globals/steam-client/App').SteamAppOverview;
-
-interface AppStoreAppOverview extends SteamAppOverview {
-  m_setStoreCategories: Set<number>;
-  m_setStoreTags: Set<number>;
-  m_strPerClientData: Set<any> | undefined;
-  m_strAssociations: Set<any> | undefined;
-  BIsModOrShortcut: () => boolean;
-  BIsShortcut: () => boolean;
-}

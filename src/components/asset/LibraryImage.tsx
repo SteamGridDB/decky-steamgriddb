@@ -1,8 +1,8 @@
 import { FC, CSSProperties } from 'react';
-import { findModuleExport, Export } from '@decky/ui';
+import { findModuleExport, Export, IAppOverview } from '@decky/ui';
 
 export interface LibraryImageProps {
-  app?: AppStoreAppOverview;
+  app?: IAppOverview;
   rgSources?: any;
   appid?: number;
   eAssetType: eAssetType;

@@ -1,7 +1,9 @@
+import { IAppOverview } from '@decky/ui';
+
 import { ASSET_TYPE } from '../constants';
 
 // Makes Steam reload an official game's icon from disk, shortcuts have no icon_hash
-const bumpSteamIconCacheVersion = (overview: AppStoreAppOverview) => {
+const bumpSteamIconCacheVersion = (overview: IAppOverview) => {
   if (!overview.icon_hash) return;
 
   // % 256 keeps the last 8 bits, which are Steam's flags for tracking cached assets
