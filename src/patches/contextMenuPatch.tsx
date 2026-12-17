@@ -1,15 +1,12 @@
 import {
   afterPatch,
-  fakeRenderComponent,
   findInReactTree,
-  findModuleByExport,
-  Export,
   MenuItem,
   Navigation,
   Patch,
   findInTree,
+  findVar,
 } from '@decky/ui';
-import { FC } from 'react';
 
 import t from '../utils/i18n';
 import log from '../utils/log';
@@ -139,12 +136,6 @@ const contextMenuPatch = (LibraryContextMenu: any) => {
 /**
  * Game context menu component.
  */
-export const LibraryContextMenu = fakeRenderComponent(
-  Object.values(
-    findModuleByExport((e: Export) => e?.toString && e.toString().includes('().LibraryContextMenu'))
-  ).find((sibling) => (
-    sibling?.toString().includes('navigator:')
-  )) as FC
-).type;
+export const LibraryContextMenu = findVar((variable) => variable?.prototype?.AddToNewCollection && variable?.prototype?.AddToFavorites && variable?.prototype?.BuildManageSubmenu);
 
 export default contextMenuPatch;
