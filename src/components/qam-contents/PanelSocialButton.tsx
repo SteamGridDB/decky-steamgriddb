@@ -24,7 +24,7 @@ const PanelSocialButton: FC<{
   url: string;
   children: string,
 }> = ({ icon, children, url }) => (
-  <PanelSectionRow>
+  <PanelSectionRow style={{ marginBottom: '0.25em' }}>
     <Field
       bottomSeparator="none"
       icon={null}
