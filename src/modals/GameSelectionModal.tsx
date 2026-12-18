@@ -17,7 +17,6 @@ import {
   useState,
   useEffect,
   useRef,
-  VFC,
 } from 'react';
 import debounce from 'just-debounce';
 import { SiSteam, SiEpicgames, SiOrigin, SiUbisoft, SiBattledotnet } from 'react-icons/si';
@@ -30,7 +29,7 @@ import GogIcon from '../components/Icons/GogIcon';
 
 const utcYear = (date: number) => new Date(date * 1000).toLocaleString('en-US', { year: 'numeric', timeZone: 'UTC' });
 
-const platformTypeMap: { [key: string]: IconType | VFC } = {
+const platformTypeMap: { [key: string]: IconType | FC } = {
   steam: SiSteam,
   egs: SiEpicgames,
   origin: SiOrigin,
@@ -56,8 +55,8 @@ const GameLabel: FC<{game: any}> = ({ game }) => (
 );
 
 const SearchTextField: FC<TextFieldProps> = (props) => {
-  const fieldRef = useRef<any>();
-  const focusableRef = useRef<any>();
+  const fieldRef = useRef<any>(null);
+  const focusableRef = useRef<any>(null);
 
   const focusTextField = () => {
     const input = fieldRef.current?.m_elInput;
@@ -110,7 +109,7 @@ const GameSelectionModal: FC<{
 }> = ({ closeModal, onSelect, searchGames, defaultTerm }) => {
   const [value, setValue] = useState(defaultTerm);
   const [games, setGames] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!defaultTerm);
 
   const handleGameSelect = (game: any) => {
     onSelect?.(game);
@@ -128,7 +127,6 @@ const GameSelectionModal: FC<{
   }, 600), [searchGames]);
 
   useEffect(() => {
-    setLoading(true);
     handleSearch(value);
   }, [handleSearch, value]);
 
@@ -140,6 +138,7 @@ const GameSelectionModal: FC<{
             value={value}
             onChange={(evt) => {
               setValue(evt.target.value);
+              setLoading(true);
             }}
           />
           {loading && (

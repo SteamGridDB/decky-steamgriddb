@@ -9,7 +9,7 @@ import {
 } from '@decky/ui';
 import { RoutePatch, routerHook } from '@decky/api';
 
-import { appportraitClasses, homeCarouselClasses, miscInfoClasses } from '../static-classes';
+import { appportraitClasses, homeCarouselClasses } from '../static-classes';
 // import LibraryImage from '../components/asset/LibraryImage';
 // import { ASSET_TYPE } from '../constants';
 import { addStyle, removeStyle } from '../utils/styleInjector';
@@ -32,7 +32,7 @@ const calculateDefaultCapsuleWidth = (newHeight: number) => {
 };
 
 export const addHomePatch = (mounting = false, square = false, matchFeatured = false) => {
-  if (square) {
+  if (square && appportraitClasses.InRecentGames) {
     addStyle('sgdb-square-capsules-home', `
       /* only select home page */
       .${appportraitClasses.InRecentGames} .${libraryAssetImageClasses.Container}.${libraryAssetImageClasses.PortraitImage} {
@@ -126,7 +126,7 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
                 /* this is how valve does it -.-
                   height: a - parseInt(or().LabelHeight)
                 */
-                const capsuleHeight = itemHeight - parseInt(homeCarouselClasses.LabelHeight);
+                const capsuleHeight = itemHeight - parseInt(homeCarouselClasses.LabelHeight ?? '0');
                 // the separator item should not be changed
                 if (index === 1 && hasSeparator) {
                   return callOriginal;

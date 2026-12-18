@@ -18,7 +18,7 @@ interface LazyImage extends ImgHTMLAttributes<HTMLImageElement | HTMLVideoElemen
   blurBackground?: boolean,
 }
 
-export const LazyImage: FC<LazyImage> = ({
+const LazyImageContent: FC<LazyImage> = ({
   isVideo = false,
   unloadWhenOutside = false,
   marginOffset,
@@ -59,13 +59,6 @@ export const LazyImage: FC<LazyImage> = ({
       img.removeEventListener('error', onError);
     };
   }, [isVideo]);
-
-  // reset some state when src changes
-  useEffect(() => {
-    setInViewport(false);
-    setError(false);
-    setLoading(true);
-  }, [src]);
 
   useEffect(() => {
     if (!intersectRef.current) return;
@@ -138,5 +131,10 @@ export const LazyImage: FC<LazyImage> = ({
     </div>
   );
 };
+
+/* https://react.dev/learn/you-might-not-need-an-effect#resetting-all-state-when-a-prop-changes */
+export const LazyImage: FC<LazyImage> = (props) => (
+  <LazyImageContent key={props.src} {...props} />
+);
 
 export default LazyImage;

@@ -1,9 +1,6 @@
 import {
   FC,
   useState,
-  useEffect,
-  useMemo,
-  useRef,
   MouseEvent,
   SyntheticEvent,
 } from 'react';
@@ -33,12 +30,18 @@ const SteamModalImageSection: FC<{
   onAssetChange?: (url: string) => Promise<any>,
   assetProps?: Partial<AssetProps>,
 }> = ({ closeModal, languages, langType, urlHandler, urlHandler2x, assetType, onAssetChange, assetProps }) => {
-  const hasEng = useMemo(() => (languages.indexOf(SteamLang('en', 'webapi', langType) as string) > -1), [langType, languages]);
-  const [selectedLang, setSelectedLang] = useState<string>(hasEng ? SteamLang('en', 'webapi', langType) as string : languages[0]); // English as default
-  const [selectedImg, setSelectedImg] = useState<string>('');
+  const [selectedLang, setSelectedLang] = useState(() => {
+    const english = SteamLang('en', 'webapi', langType);
+    return english && languages.includes(english) ? english : languages[0];
+  });
+  const [failed2xUrl, setFailed2xUrl] = useState<string>();
+  const [loadedImg, setLoadedImg] = useState<{ src: string; size: string }>();
   const [downloading, setDownloading] = useState(false);
-  const [imgSize, setImgSize] = useState('');
-  const fallbackAttempted = useRef(false);
+
+  if (!selectedLang) return null;
+
+  const url2x = urlHandler2x?.(selectedLang);
+  const selectedImg = url2x && url2x !== failed2xUrl ? url2x : urlHandler(selectedLang);
 
   const handleDownload = async (evt: Event | MouseEvent) => {
     evt.preventDefault();
@@ -48,34 +51,12 @@ const SteamModalImageSection: FC<{
     closeModal?.();
   };
 
-  const handleImgError = () => {
-    if (urlHandler && !fallbackAttempted.current) {
-      setSelectedImg(urlHandler(selectedLang));
-      fallbackAttempted.current = true;
-    }
-  };
-
   const handleImgLoad = ({ currentTarget }: SyntheticEvent<HTMLImageElement>) => {
-    setImgSize(`${currentTarget.naturalWidth}×${currentTarget.naturalHeight}`);
+    setLoadedImg({
+      src: selectedImg,
+      size: `${currentTarget.naturalWidth}×${currentTarget.naturalHeight}`,
+    });
   };
-
-  // Reset size when src changes
-  useEffect(() => {
-    setImgSize('');
-  }, [selectedImg]);
-
-  // Reset fallback check when changing langs
-  useEffect(() => {
-    fallbackAttempted.current = false;
-  }, [selectedLang]);
-
-  useEffect(() => {
-    if (urlHandler2x) {
-      setSelectedImg(urlHandler2x(selectedLang));
-    } else {
-      setSelectedImg(urlHandler(selectedLang));
-    }
-  }, [selectedLang, urlHandler, urlHandler2x]);
 
   return (
     <>
@@ -88,7 +69,10 @@ const SteamModalImageSection: FC<{
                 label: SteamLang(language, langType, 'native'),
               }))}
               selectedOption={selectedLang}
-              onChange={(newLang) => setSelectedLang(newLang.data)}
+              onChange={(newLang) => {
+                setSelectedLang(newLang.data);
+                setFailed2xUrl(undefined);
+              }}
             />
           </Field>
         )}
@@ -108,7 +92,7 @@ const SteamModalImageSection: FC<{
                   assetType={assetType}
                   isAnimated={false}
                   isDownloading={downloading}
-                  onImgError={handleImgError}
+                  onImgError={() => setFailed2xUrl(url2x)}
                   onImgLoad={handleImgLoad}
                   onClick={() => {}}
                   onActivate={() => {}}
@@ -131,7 +115,7 @@ const SteamModalImageSection: FC<{
             {[
               selectedImg.match(/\.(\w+)(?=\?|$)/)?.[1].toUpperCase().replace('JPG', 'JPEG'),
               'Official',
-              imgSize,
+              loadedImg?.src === selectedImg && loadedImg.size,
             ].filter(Boolean).join(' • ')}
           </span>
         </div>

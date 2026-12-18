@@ -4,6 +4,7 @@ import { appportraitClasses } from '../static-classes';
 import { updateStyle } from '../utils/styleInjector';
 
 export const addCapsuleGlowPatch = (glowAmount: number) => {
+  if (!appportraitClasses.HoversEnabled) return;
   if (!(libraryAssetImageClasses?.PortraitImage && libraryAssetImageClasses?.GreyBackground && libraryAssetImageClasses?.Container)) return;
   const glowSelector = `.${libraryAssetImageClasses.PortraitImage}.${libraryAssetImageClasses.GreyBackground}.${libraryAssetImageClasses?.Container}`;
   updateStyle('sgdb-capsule-glow', `

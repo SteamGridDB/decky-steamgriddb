@@ -4,7 +4,7 @@ import {
   FC,
   ReactNode,
   useEffect,
-  useContext,
+  use,
   useMemo,
 } from 'react';
 import { call } from '@decky/api';
@@ -51,12 +51,12 @@ export const SettingsProvider: FC<{ children: ReactNode }> = ({ children }) => {
   }, [save, setting]);
 
   return (
-    <SettingsContext.Provider value={{ set, get }}>
+    <SettingsContext value={{ set, get }}>
       {children}
-    </SettingsContext.Provider>
+    </SettingsContext>
   );
 };
 
-export const useSettings = () => useContext(SettingsContext) as SettingsContextType;
+export const useSettings = () => use(SettingsContext) as SettingsContextType;
 
 export default useSettings;

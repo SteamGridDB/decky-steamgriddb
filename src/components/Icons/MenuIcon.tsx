@@ -1,7 +1,7 @@
-import { VFC } from 'react';
+import { FC } from 'react';
 
 // this will be blurry unless you're on 1x UI scale cause the quick access menu icons arent being scaled pixel perfect :(
-const MenuIcon: VFC<any> = (props) => (
+const MenuIcon: FC<any> = (props) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     xmlSpace="preserve"

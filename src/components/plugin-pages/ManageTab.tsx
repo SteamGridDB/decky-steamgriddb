@@ -27,11 +27,11 @@ const AssetBlock: FC<{
   const { clearAsset, changeAsset, changeAssetFromUrl } = useSGDB();
   const [overview, setOverview] = useState<IAppOverview | null>(app);
   const innerFocusRef = useRef<HTMLDivElement>(null);
-  const refreshing = useRef(false);
+  const refreshingRef = useRef(false);
 
   const refreshOverview = async () => {
-    if (refreshing.current) return;
-    refreshing.current = true;
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setOverview(null);
     await new Promise((resolve) => setTimeout(resolve, 500));
     const appoverview = await getAppOverview(app.appid);
@@ -41,7 +41,7 @@ const AssetBlock: FC<{
     }
 
     setOverview(appoverview);
-    refreshing.current = false;
+    refreshingRef.current = false;
   };
 
   const isShortcutIcon = assetType === 'icon' && app.BIsShortcut();

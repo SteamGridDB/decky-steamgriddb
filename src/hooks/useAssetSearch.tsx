@@ -2,7 +2,7 @@ import {
   useState,
   createContext,
   FC,
-  useContext,
+  use,
   useCallback,
   useMemo,
   useEffect,
@@ -222,12 +222,12 @@ export const AssetSearchContext: FC<{ children: ReactNode }> = ({ children }) =>
   }), [loading, assets, searchAndSetAssets, loadMore, selectedGame, externalSgdbData, openFilters, isFilterActive, moreLoading, endReached]);
 
   return (
-    <SearchContext.Provider value={value}>
+    <SearchContext value={value}>
       {children}
-    </SearchContext.Provider>
+    </SearchContext>
   );
 };
 
-export const useAssetSearch = () => useContext(SearchContext) as AssetSearchContextType;
+export const useAssetSearch = () => use(SearchContext) as AssetSearchContextType;
 
 export default useAssetSearch;

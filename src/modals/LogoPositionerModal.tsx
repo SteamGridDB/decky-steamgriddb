@@ -63,42 +63,42 @@ const LogoPositioner = ({ app, logoPos, border, onAnchorClick, setLogoPos }: {
   const [dragging, setDragging] = useState(false);
   // Calculations when using cursor to resize are all refs for speed
   const positionerRef = useRef<HTMLDivElement | null>(null);
-  const lastX = useRef(0);
-  const lastY = useRef(0);
-  const heroBoundryRect = useRef<DOMRect>();
-  const logoSizerWidth = useRef(0);
-  const logoSizerHeight = useRef(0);
+  const lastXRef = useRef(0);
+  const lastYRef = useRef(0);
+  const heroRectRef = useRef<DOMRect>(null);
+  const logoSizerWidthRef = useRef(0);
+  const logoSizerHeightRef = useRef(0);
 
   const positions = logoPos ? getStylePositions(logoPos.pinnedPosition, logoPos.nWidthPct, logoPos.nHeightPct) : null;
   const handleMove = useCallback((evt: MouseEvent) => {
-    const heroRect = heroBoundryRect.current;
+    const heroRect = heroRectRef.current;
     if (!dragging || !logoPos || !heroRect) return;
 
     let pctX = 0;
     let pctY = 0;
-    const deltaX = evt.pageX - lastX.current;
-    const deltaY = evt.pageY - lastY.current;
+    const deltaX = evt.pageX - lastXRef.current;
+    const deltaY = evt.pageY - lastYRef.current;
 
     if (['CenterCenter', 'UpperCenter', 'BottomCenter'].includes(logoPos.pinnedPosition)) {
-      if (lastX.current < heroRect.width / 2 + heroRect.x) {
-        pctX = (deltaX * -2 + logoSizerWidth.current) / heroRect.width;
+      if (lastXRef.current < heroRect.width / 2 + heroRect.x) {
+        pctX = (deltaX * -2 + logoSizerWidthRef.current) / heroRect.width;
       } else {
-        pctX = (deltaX * 2 + logoSizerWidth.current) / heroRect.width;
+        pctX = (deltaX * 2 + logoSizerWidthRef.current) / heroRect.width;
       }
     } else {
-      pctX = (deltaX + logoSizerWidth.current) / heroRect.width;
+      pctX = (deltaX + logoSizerWidthRef.current) / heroRect.width;
     }
 
     if (['UpperLeft', 'UpperCenter'].includes(logoPos.pinnedPosition)) {
-      pctY = (deltaY + logoSizerHeight.current) / heroRect.height;
+      pctY = (deltaY + logoSizerHeightRef.current) / heroRect.height;
     } else if (logoPos.pinnedPosition === 'CenterCenter') {
-      if (lastY.current > heroRect.height / 2 + heroRect.y) {
-        pctY = (deltaY * 2 + logoSizerHeight.current) / heroRect.height;
+      if (lastYRef.current > heroRect.height / 2 + heroRect.y) {
+        pctY = (deltaY * 2 + logoSizerHeightRef.current) / heroRect.height;
       } else {
-        pctY = (logoSizerHeight.current - deltaY * 2) / heroRect.height;
+        pctY = (logoSizerHeightRef.current - deltaY * 2) / heroRect.height;
       }
     } else {
-      pctY = (logoSizerHeight.current - deltaY) / heroRect.height;
+      pctY = (logoSizerHeightRef.current - deltaY) / heroRect.height;
     }
 
     setLogoPos((logoPos: any) => {
@@ -112,15 +112,15 @@ const LogoPositioner = ({ app, logoPos, border, onAnchorClick, setLogoPos }: {
   }, [dragging, logoPos, setLogoPos]);
 
   const handleMouseDown = (evt: MouseEvent) => {
-    lastX.current = evt.pageX;
-    lastY.current = evt.pageY;
+    lastXRef.current = evt.pageX;
+    lastYRef.current = evt.pageY;
 
     const heroRect = (evt.currentTarget as HTMLDivElement)?.closest('.logo-wrap')?.getBoundingClientRect();
     const logoRect = (evt.currentTarget as HTMLDivElement)?.querySelector('.logo-positioner-logo')?.getBoundingClientRect();
     if (logoRect && heroRect) {
-      heroBoundryRect.current = heroRect;
-      logoSizerWidth.current = logoRect.width;
-      logoSizerHeight.current = logoRect.height;
+      heroRectRef.current = heroRect;
+      logoSizerWidthRef.current = logoRect.width;
+      logoSizerHeightRef.current = logoRect.height;
     }
     setDragging(true);
   };
@@ -207,7 +207,7 @@ const LogoPositionerModal: FC<{ closeModal?: () => void, appId: number }> = ({ c
   const [overview, setOverview] = useState<IAppOverview | null>(null);
   const [logoPos, setLogoPos] = useState<LogoPosition | null>(null);
   const [showBorder, setShowBorder] = useState<boolean>(true);
-  const resizeAmount = useRef(.25);
+  const resizeAmountRef = useRef(.25);
 
   const handleCancel = () => {
     closeModal?.();
@@ -229,22 +229,22 @@ const LogoPositionerModal: FC<{ closeModal?: () => void, appId: number }> = ({ c
 
   const handleDirection = (evt: GamepadEvent) => {
     // Increase speed when held down
-    resizeAmount.current = evt.detail.is_repeat ? Math.min(resizeAmount.current + 0.25, 2) : 0.25;
+    resizeAmountRef.current = evt.detail.is_repeat ? Math.min(resizeAmountRef.current + 0.25, 2) : 0.25;
 
     setLogoPos((logoPos: any) => {
       const newLogoPos = { ...logoPos };
       switch (evt.detail.button) {
       case 9: // up
-        newLogoPos.nHeightPct = newLogoPos.nHeightPct + resizeAmount.current;
+        newLogoPos.nHeightPct = newLogoPos.nHeightPct + resizeAmountRef.current;
         break;
       case 10: // down
-        newLogoPos.nHeightPct = newLogoPos.nHeightPct - resizeAmount.current;
+        newLogoPos.nHeightPct = newLogoPos.nHeightPct - resizeAmountRef.current;
         break;
       case 11: // left
-        newLogoPos.nWidthPct = newLogoPos.nWidthPct - resizeAmount.current;
+        newLogoPos.nWidthPct = newLogoPos.nWidthPct - resizeAmountRef.current;
         break;
       case 12: // right
-        newLogoPos.nWidthPct = newLogoPos.nWidthPct + resizeAmount.current;
+        newLogoPos.nWidthPct = newLogoPos.nWidthPct + resizeAmountRef.current;
         break;
       }
       newLogoPos.nWidthPct = Math.min(Math.max(newLogoPos.nWidthPct, 0.01), 100);

@@ -3,7 +3,7 @@ import {
   createContext,
   FC,
   useEffect,
-  useContext,
+  use,
   useCallback,
   useMemo,
   ReactNode,
@@ -334,12 +334,12 @@ export const SGDBProvider: FC<{ children: ReactNode }> = ({ children }) => {
   }), [appId, appOverview, searchAssets, searchGames, getSgdbGame, changeAsset, changeAssetFromUrl, clearAsset]);
 
   return (
-    <SGDBContext.Provider value={value}>
+    <SGDBContext value={value}>
       {children}
-    </SGDBContext.Provider>
+    </SGDBContext>
   );
 };
 
-export const useSGDB = () => useContext(SGDBContext) as SGDBContextType;
+export const useSGDB = () => use(SGDBContext) as SGDBContextType;
 
 export default useSGDB;

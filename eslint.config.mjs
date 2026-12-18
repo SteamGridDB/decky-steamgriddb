@@ -1,36 +1,25 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { defineConfig, globalIgnores } from 'eslint/config';
-import { fixupConfigRules, fixupPluginRules } from '@eslint/compat';
-import reactHooks from 'eslint-plugin-react-hooks';
-import typescriptEslint from '@typescript-eslint/eslint-plugin';
-import globals from 'globals';
-import tsParser from '@typescript-eslint/parser';
+import react from '@eslint-react/eslint-plugin';
 import js from '@eslint/js';
-import { FlatCompat } from '@eslint/eslintrc';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-  recommendedConfig: js.configs.recommended,
-  allConfig: js.configs.all,
-});
+import stylistic from '@stylistic/eslint-plugin';
+import typescriptEslint from '@typescript-eslint/eslint-plugin';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import { flatConfigs } from 'eslint-plugin-import-x';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
 
 export default defineConfig([globalIgnores(['**/dump-strings.js']), {
-  extends: fixupConfigRules(compat.extends(
-    'eslint:recommended',
-    'plugin:react/recommended',
-    'plugin:react/jsx-runtime',
-    'plugin:@typescript-eslint/recommended',
-    'plugin:import/recommended',
-    'plugin:import/typescript'
-  )),
+  files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
+  extends: [
+    js.configs.recommended,
+    typescriptEslint.configs['flat/recommended'],
+    react.configs['recommended-typescript'],
+    flatConfigs.recommended,
+    flatConfigs.typescript,
+  ],
 
   plugins: {
-    'react-hooks': fixupPluginRules(reactHooks),
-    '@typescript-eslint': fixupPluginRules(typescriptEslint),
+    '@stylistic': stylistic,
+    'react-hooks': reactHooks,
   },
 
   languageOptions: {
@@ -38,25 +27,13 @@ export default defineConfig([globalIgnores(['**/dump-strings.js']), {
       ...globals.browser,
       ...globals.node,
     },
-
-    parser: tsParser,
     ecmaVersion: 'latest',
     sourceType: 'module',
-
-    parserOptions: {
-      ecmaFeatures: {
-        jsx: true,
-      },
-    },
   },
 
   settings: {
-    react: {
-      version: '16.14.0',
-    },
-
-    'import/resolver': {
-      typescript: true,
+    'react-x': {
+      version: '19.1.1',
     },
   },
 
@@ -96,11 +73,15 @@ export default defineConfig([globalIgnores(['**/dump-strings.js']), {
     'jsx-quotes': ['error', 'prefer-double'],
     'no-multi-spaces': 'error',
     'no-duplicate-imports': 'error',
-    'react/jsx-boolean-value': ['error', 'never'],
+
+    // Keep hook diagnostics and existing inline directives on react-hooks.
+    '@eslint-react/rules-of-hooks': 'off',
+    '@eslint-react/exhaustive-deps': 'off',
     'react-hooks/rules-of-hooks': 'error',
     'react-hooks/exhaustive-deps': 'warn',
 
-    'react/jsx-wrap-multilines': ['error', {
+    '@stylistic/jsx-shorthand-boolean': 'error',
+    '@stylistic/jsx-wrap-multilines': ['error', {
       declaration: 'parens-new-line',
       assignment: 'parens-new-line',
       return: 'parens-new-line',
@@ -110,35 +91,31 @@ export default defineConfig([globalIgnores(['**/dump-strings.js']), {
       prop: 'ignore',
     }],
 
-    'react/jsx-tag-spacing': ['error', {
+    '@stylistic/jsx-tag-spacing': ['error', {
       closingSlash: 'never',
       beforeSelfClosing: 'always',
       afterOpening: 'never',
       beforeClosing: 'proportional-always',
     }],
 
-    'react/jsx-curly-spacing': ['error', {
+    '@stylistic/jsx-curly-spacing': ['error', {
       when: 'never',
       children: true,
     }],
 
-    'react/self-closing-comp': ['error', {
-      component: true,
-      html: true,
-    }],
-
-    'react/jsx-closing-bracket-location': ['error'],
+    '@stylistic/jsx-self-closing-comp': 'error',
+    '@stylistic/jsx-closing-bracket-location': 'error',
 
     '@typescript-eslint/ban-ts-comment': [2, {
       'ts-ignore': 'allow-with-description',
     }],
 
     '@typescript-eslint/no-explicit-any': 'off',
-    'import/no-unresolved': 'off',
-    'import/no-named-as-default': 'off',
-    'import/first': 'error',
+    'import-x/no-unresolved': 'off',
+    'import-x/no-named-as-default': 'off',
+    'import-x/first': 'error',
 
-    'import/order': ['error', {
+    'import-x/order': ['error', {
       groups: [
         'builtin',
         'external',

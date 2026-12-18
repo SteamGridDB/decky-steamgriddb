@@ -101,7 +101,7 @@ const TabSorter = () => {
   const [hiddenTabs, setHiddenTabs] = useState<SGDBAssetType[] | null>(null);
   const [tabPositions, setTabPositions] = useState<SGDBAssetType[] | null>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
-  const once = useRef(false);
+  const onceRef = useRef(false);
 
   const tabEntries: ReorderableEntry<TabEntryData>[] = useMemo(() => {
     if (tabPositions === null || hiddenTabs === null) return [];
@@ -169,9 +169,9 @@ const TabSorter = () => {
 
   useEffect(() => {
     // hack to auto focus first element after render
-    if (tabEntries.length > 0 && defaultTab && !once.current) {
+    if (tabEntries.length > 0 && defaultTab && !onceRef.current) {
       fieldRef.current?.querySelector('button')?.focus();
-      once.current = true;
+      onceRef.current = true;
     }
   }, [tabEntries, defaultTab]);
 

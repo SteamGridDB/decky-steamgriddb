@@ -14,7 +14,7 @@ import {
   libraryAssetImageClasses,
 } from '@decky/ui';
 import { FileSelectionType, openFilePicker } from '@decky/api';
-import { useState, useEffect, VFC, useCallback } from 'react';
+import { useState, useEffect, FC, useCallback } from 'react';
 import {
   SiPatreon,
   SiDiscord,
@@ -61,7 +61,7 @@ const setPatches = (squares: boolean, uniformFeatured: boolean): void => {
   }
 };
 
-const QuickAccessSettings: VFC = () => {
+const QuickAccessSettings: FC = () => {
   const { get, set } = useSettings();
   const [useCount, setUseCount] = useState<number | null>(null);
   const [squares, setSquares] = useState<boolean>(false);

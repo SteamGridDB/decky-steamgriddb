@@ -1,3 +1,5 @@
+import JSX = React.JSX;
+
 declare module '*.svg' {
   const content: string;
   export default content;
