@@ -17,7 +17,6 @@ import { FileSelectionType, openFilePicker } from '@decky/api';
 import { useState, useEffect, VFC, useCallback } from 'react';
 import {
   SiPatreon,
-  SiGithub,
   SiDiscord,
   SiCrowdin,
   SiMastodon,
@@ -27,6 +26,7 @@ import {
 
 import BoopIcon from '../Icons/BoopIcon';
 import TwitterIcon from '../Icons/TwitterIcon';
+import OSIIcon from '../Icons/OSIIcon';
 import t, { getCredits } from '../../utils/i18n';
 import TabSorter from '../TabSorter';
 import useSettings, { SettingsProvider } from '../../hooks/useSettings';
@@ -300,7 +300,7 @@ const QuickAccessSettings: VFC = () => {
           {t('ACTION_SGDB_DISCORD', 'Join the Discord')}
         </PanelSocialButton>
         <PanelSocialButton
-          icon={<SiGithub />}
+          icon={<OSIIcon />}
           url="https://github.com/SteamGridDB/"
         >
           {t('ACTION_SGDB_GITHUB', 'Open Source Projects')}
