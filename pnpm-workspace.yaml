@@ -1,0 +1,5 @@
+allowBuilds:
+  '@parcel/watcher': true
+overrides:
+  'react:peer': '-'
+  'react-dom:peer': '-'

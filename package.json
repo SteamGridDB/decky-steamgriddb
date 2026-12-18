@@ -94,13 +94,5 @@
     "react-markdown": "^10.1.0",
     "react-string-replace": "^2.0.1",
     "remark-gfm": "^4.0.1"
-  },
-  "pnpm": {
-    "peerDependencyRules": {
-      "ignoreMissing": [
-        "react",
-        "react-dom"
-      ]
-    }
   }
 }
