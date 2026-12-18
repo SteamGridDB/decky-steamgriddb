@@ -10,15 +10,18 @@ const DetailsModal: FC<{
   closeModal?: () => void,
   asset: any,
   assetType: SGDBAssetType,
-  onAssetChange?: () => Promise<any>,
+  onAssetChange?: (flip?: boolean) => Promise<any>,
   assetProps?: Partial<AssetProps>
 }> = ({ closeModal, asset, assetType, onAssetChange, assetProps }) => {
   const [downloading, setDownloading] = useState(false); // props don't update in modals, need to repeat this here
 
-  const handleDownload = async (evt: Event | MouseEvent) => {
+  // Exclude icons and animated assets from flipping
+  const canFlip = assetType !== 'icon' && !asset.thumb.includes('.webm');
+
+  const handleDownload = async (evt: Event | MouseEvent, flip = false) => {
     evt.preventDefault();
     setDownloading(true);
-    await onAssetChange?.();
+    await onAssetChange?.(flip);
     setDownloading(false);
   };
 
@@ -29,7 +32,11 @@ const DetailsModal: FC<{
       bDisableBackgroundDismiss={false}
       bHideCloseIcon={false}
     >
-      <div className={joinClassNames('sgdb-modal-details-wrapper', asset.width > asset.height ? 'wide' : '')}>
+      <Focusable
+        className={joinClassNames('sgdb-modal-details-wrapper', asset.width > asset.height ? 'wide' : '')}
+        onSecondaryButton={canFlip ? (evt: Event) => handleDownload(evt, true) : undefined}
+        onSecondaryActionDescription={canFlip ? t('ACTION_ASSET_APPLY_FLIPPED', 'Apply Flipped') : undefined}
+      >
         <Asset
           src={asset.url}
           width={asset.width}
@@ -71,7 +78,7 @@ const DetailsModal: FC<{
             </Markdown>
           )}
         </div>
-      </div>
+      </Focusable>
     </ModalRoot>
   );
 };

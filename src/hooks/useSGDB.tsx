@@ -19,6 +19,7 @@ import getAppDetails from '../utils/getAppDetails';
 import showRestartConfirm from '../utils/showRestartConfirm';
 import getCurrentSteamUserId from '../utils/getCurrentSteamUserId';
 import getCustomLogoPosition from '../utils/getCustomLogoPosition';
+import flipImage from '../utils/flipImage';
 
 /*
   special key only for use with this decky plugin
@@ -37,7 +38,7 @@ export type SGDBContextType = {
   searchGames: (term: string) => Promise<Array<any>>;
   getSgdbGame: (sgdbGame: any) => Promise<any>;
   changeAsset: (data: string, assetType: SGDBAssetType | eAssetType) => Promise<void>;
-  changeAssetFromUrl: (location: string, assetType: SGDBAssetType | eAssetType, path?: boolean) => Promise<void>;
+  changeAssetFromUrl: (location: string, assetType: SGDBAssetType | eAssetType, path?: boolean, flip?: boolean) => Promise<void>;
   clearAsset: (assetType: SGDBAssetType | eAssetType) => Promise<void>;
 }
 
@@ -206,7 +207,7 @@ export const SGDBProvider: FC<{ children: ReactNode }> = ({ children }) => {
     }
   }, []);
 
-  const changeAssetFromUrl: SGDBContextType['changeAssetFromUrl'] = useCallback(async (url, assetType, path = false) => {
+  const changeAssetFromUrl: SGDBContextType['changeAssetFromUrl'] = useCallback(async (url, assetType, path = false, flip = false) => {
     assetType = getAmbiguousAssetType(assetType);
     if (assetType === ASSET_TYPE.icon) {
       if (appOverview?.BIsShortcut()) {
@@ -250,7 +251,7 @@ export const SGDBProvider: FC<{ children: ReactNode }> = ({ children }) => {
       if (!data) {
         throw new Error('Failed to retrieve asset');
       }
-      await changeAsset(data, assetType);
+      await changeAsset(flip ? await flipImage(data) : data, assetType);
     }
   }, [appId, appOverview, changeAsset, getImageAsB64]);
 
