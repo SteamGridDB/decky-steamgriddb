@@ -47,11 +47,11 @@ https://crowdin.com/project/decky-steamgriddb
 | - | - | -: |
 | **Čeština** | zenobit, theczechczech |
 | **Dansk** | Jakob Frank Mogensen |
-| **Deutsch** | Kurikuo, benutzer_artur7, Anja, FL0W, Remirax, LittleFreak, 'bignutty, Tom Taylor |
+| **Deutsch** | Kurikuo, benutzer_artur7, Anja, FL0W, Remirax, LittleFreak, 'bignutty, Tom Taylor, Marco Zink, Felix Hirschfeld |
 | **Español-España** | Andrea Laguillo, Kam, m0uch0 |
 | **Español-Latinoamérica** | Kam, Knux03 |
 | **Français** | Michael Jean, Xunkar |
-| **Magyar** | minttuNB, BudaiChris |
+| **Magyar** | minttuNB, BudaiChris, BudaiChris |
 | **Italiano** | SpagottoB37, RodoMa92, federico-ntr |
 | **Nederlands** | Phanpy100 (Fanny), Jannes Verlinde |
 | **Norsk** | minttuNB |

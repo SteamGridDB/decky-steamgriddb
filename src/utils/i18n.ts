@@ -51,7 +51,7 @@ export const LANGS: {
   de: {
     name: 'Deutsch',
     strings: de,
-    credit: ['Kurikuo', 'benutzer_artur7', 'Anja', 'FL0W', 'Remirax', 'LittleFreak', 'bignutty', 'Tom Taylor'],
+    credit: ['Kurikuo', 'benutzer_artur7', 'Anja', 'FL0W', 'Remirax', 'LittleFreak', 'bignutty', 'Tom Taylor', 'Marco Zink', 'Felix Hirschfeld'],
   },
   fi: {
     name: 'Suomi',
@@ -153,7 +153,7 @@ export const LANGS: {
   hu: {
     name: 'Magyar',
     strings: hu,
-    credit: ['minttuNB', 'BudaiChris'],
+    credit: ['minttuNB', 'BudaiChris', 'BudaiChris'],
   },
 //  th: {
 //    name: 'ไทย',
