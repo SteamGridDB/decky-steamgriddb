@@ -70,6 +70,7 @@
   "ACTION_OPEN_FILTER": "Filter",
   "ACTION_OPEN_OFFICIAL_ASSETS": "Official {assetType}",
   "ACTION_ASSET_APPLY": "Apply {assetType}",
+  "ACTION_ASSET_APPLY_FLIPPED": "Apply Flipped",
   "MSG_GAME_SELECTED": "Selected {gameName}",
   "MSG_ASSETS_FILTERED": "Some assets may be hidden due to filter",
   "MSG_GAME_SELECTED_AND_ASSETS_FILTERED": "Selected {gameName} with filter",

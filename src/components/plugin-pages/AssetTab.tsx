@@ -68,11 +68,11 @@ const AssetTab: FC<{ assetType: SGDBAssetType }> = ({ assetType }) => {
     ), window);
   };
 
-  const setAsset = async (assetId: number, url: string) => {
+  const setAsset = async (assetId: number, url: string, flip = false) => {
     if (!downloadingId) {
       try {
         setDownloadingId(assetId);
-        await changeAssetFromUrl(url, assetType);
+        await changeAssetFromUrl(url, assetType, false, flip);
         toaster.toast({
           title: appOverview?.display_name,
           body: t('MSG_ASSET_APPLY_SUCCESS', '{assetType} has been successfully applied!').replace('{assetType}', SGDB_ASSET_TYPE_READABLE[assetType]),
@@ -100,7 +100,7 @@ const AssetTab: FC<{ assetType: SGDBAssetType }> = ({ assetType }) => {
       <DetailsModal
         asset={asset}
         assetType={assetType}
-        onAssetChange={async () => await setAsset(asset.id, asset.url)}
+        onAssetChange={async (flip) => await setAsset(asset.id, asset.url, flip)}
       />
     ), window);
   };
