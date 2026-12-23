@@ -108,16 +108,8 @@ export const SGDBProvider: FC<{ children: ReactNode }> = ({ children }) => {
     assetType = getAmbiguousAssetType(assetType);
     if (assetType === ASSET_TYPE.icon) {
       if (appOverview?.BIsShortcut()) {
-        const res = await call<[
-          appid: number | null,
-          owner_id: string,
-          path: string | null,
-        ], string>('set_shortcut_icon',
-          appId,
-          getCurrentSteamUserId(),
-          null // null removes the icon
-        );
-        if (res !== 'icon_is_same_path') showRestartConfirm();
+        SteamClient.Apps.SetShortcutIcon(appId, '');
+        showRestartConfirm();
       } else {
         if (appOverview?.icon_hash) {
           // Redownload the icon from Steam
@@ -210,24 +202,23 @@ export const SGDBProvider: FC<{ children: ReactNode }> = ({ children }) => {
     assetType = getAmbiguousAssetType(assetType);
     if (assetType === ASSET_TYPE.icon) {
       if (appOverview?.BIsShortcut()) {
-        const res = await call<[
+        const savedPath = await call<[
           appid: number | null,
           owner_id: string,
-          path: string | null,
-        ], string | boolean>(path ? 'set_shortcut_icon_from_path' : 'set_shortcut_icon_from_url',
+          location: string,
+        ], string>(path ? 'save_shortcut_icon_from_path' : 'save_shortcut_icon_from_url',
           appId,
           getCurrentSteamUserId(),
           url
         );
+        log('saved shortcut icon', savedPath);
 
-        log('set_shortcut_icon result', res);
-        if (res === 'icon_is_same_path') {
-          // If the path is already the same as the current icon, we can force an icon re-read by setting the name to itself
-          SteamClient.Apps.SetShortcutName(appOverview.appid, appOverview.display_name);
-        } else if (res === true) {
-          // shortcuts.vdf was modified, can't figure out how to make Steam re-read it so just ask user to reboot
-          showRestartConfirm();
-        }
+        // Steam keeps shortcuts in memory and overwrites edits to shortcuts.vdf, so let Steam set the icon
+        SteamClient.Apps.SetShortcutIcon(appId, savedPath);
+        // If the path is already the same as the current icon, we can force an icon re-read by setting the name to itself
+        SteamClient.Apps.SetShortcutName(appOverview.appid, appOverview.display_name);
+        // Steam only shows the first icon of a shortcut after a restart
+        if (!appOverview.icon_data) showRestartConfirm();
       } else {
         // Change default Steam icon by poisoning the cache like Boop does it
         if (!appOverview?.icon_hash) {

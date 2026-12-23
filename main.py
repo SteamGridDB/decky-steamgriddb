@@ -1,4 +1,3 @@
-import sys
 from platform import system
 from os.path import dirname
 from os import W_OK, access, stat
@@ -16,12 +15,6 @@ WINDOWS = system() == "Windows"
 
 if WINDOWS:
     from winreg import QueryValueEx, OpenKey, HKEY_CURRENT_USER
-
-    # workaound for py_modules not being added to path on windoge
-    sys.path.append(decky.DECKY_PLUGIN_DIR)
-    from py_modules.vdf import binary_dump, binary_load
-else:
-    from vdf import binary_dump, binary_load
 
 def get_steam_path():
     if WINDOWS:
@@ -79,41 +72,20 @@ class Plugin:
 
         return False
 
-    async def set_shortcut_icon_from_path(self, appid, owner_id, path):
+    async def save_shortcut_icon_from_path(self, appid, owner_id, path):
         ext = Path(path).suffix
         iconname = "%s_icon%s" % (appid, ext)
         output_file = get_userdata_config(owner_id) / 'grid' / iconname
-        saved_path = str(copyfile(path, output_file))
-        return await self.set_shortcut_icon(appid, owner_id, path=saved_path)
+        return str(copyfile(path, output_file))
 
-    async def set_shortcut_icon_from_url(self, appid, owner_id, url):
+    async def save_shortcut_icon_from_url(self, appid, owner_id, url):
         output_dir = get_userdata_config(owner_id) / 'grid'
         ext = Path(urlparse(url).path).suffix
         iconname = "%s_icon%s" % (appid, ext)
         saved_path = await self.download_file(url, output_dir, file_name=iconname)
-        if saved_path:
-            return await self.set_shortcut_icon(appid, owner_id, path=saved_path)
-        else:
+        if not saved_path:
             raise Exception("Failed to download icon from %s" % url)
-
-    async def set_shortcut_icon(self, appid, owner_id, path=None):
-        shortcuts_vdf = get_userdata_config(owner_id) / 'shortcuts.vdf'
-
-        d = binary_load(open(shortcuts_vdf, "rb"))
-        for shortcut in d['shortcuts'].values():
-            shortcut_appid = (shortcut['appid'] & 0xffffffff) | 0x80000000
-            if shortcut_appid == appid:
-                if shortcut['icon'] == path:
-                    return 'icon_is_same_path'
-
-                # Clear icon
-                if path is None:
-                    shortcut['icon'] = ''
-                else:
-                    shortcut['icon'] = path
-                binary_dump(d, open(shortcuts_vdf, 'wb'))
-                return True
-        raise Exception('Could not find shortcut to edit')
+        return saved_path
 
     async def set_steam_icon_from_url(self, appid, url, icon_hash):
         # Poison the cache through a temp file, Steam restores the original icon
