@@ -1,4 +1,3 @@
-import sys
 from platform import system
 from os.path import dirname
 from os import W_OK, access, stat
@@ -16,9 +15,6 @@ WINDOWS = system() == "Windows"
 
 if WINDOWS:
     from winreg import QueryValueEx, OpenKey, HKEY_CURRENT_USER
-
-    # workaound for py_modules not being added to path on windoge
-    sys.path.append(decky.DECKY_PLUGIN_DIR)
 
 def get_steam_path():
     if WINDOWS:
