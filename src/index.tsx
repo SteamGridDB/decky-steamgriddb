@@ -13,6 +13,8 @@ import { addCapsuleGlowPatch } from './patches/capsuleGlowPatch';
 import { removeStyles } from './utils/styleInjector';
 
 export default definePlugin(() => {
+  let unmounted = false;
+
   const getSetting = async (key: string, fallback: any): Promise<any> => {
     return await call('get_setting', key, fallback);
   };
@@ -33,6 +35,8 @@ export default definePlugin(() => {
     getSetting('squares', false),
     getSetting('uniform_featured', false),
   ]).then(([squares, uniformFeatured]: [boolean, boolean]) => {
+    // The plugin can be reloaded/unloaded before settings resolve; don't leak patches.
+    if (unmounted) return;
     if (squares || uniformFeatured) {
       if (squares) {
         addSquareLibraryPatch(true);
@@ -42,6 +46,7 @@ export default definePlugin(() => {
   });
 
   getSetting('capsule_glow_amount', 100).then((amount) => {
+    if (unmounted) return;
     addCapsuleGlowPatch(parseInt(amount, 10));
   });
 
@@ -50,6 +55,7 @@ export default definePlugin(() => {
     content: <SettingsProvider><QuickAccessSettings /></SettingsProvider>,
     icon: <MenuIcon />,
     onDismount() {
+      unmounted = true;
       routerHook.removeRoute('/steamgriddb/:appid/:assetType?');
       menuPatches?.unpatch();
 

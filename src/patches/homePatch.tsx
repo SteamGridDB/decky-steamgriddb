@@ -31,7 +31,89 @@ const calculateDefaultCapsuleWidth = (newHeight: number) => {
   return newHeight * ratio;
 };
 
+const isCarouselElement = (node: any) =>
+  Array.isArray(node?.props?.games) && typeof node?.props?.onItemFocus === 'function';
+
+/*
+  Steam's recent games carousel can be wrapped by other plugins (for example a
+  component that receives the carousel element through a prop such as `original`).
+  `findInReactTree` only walks props/children/child/sibling, so it can miss the
+  actual carousel element when it is passed inside another element's props.
+  Walk React elements and element-valued props to find it regardless of wrappers.
+ */
+const findCarouselElement = (root: any): any => {
+  const seen = new WeakSet<object>();
+  const visit = (node: any, depth: number): any => {
+    if (!node || typeof node !== 'object' || depth > 30 || seen.has(node)) return null;
+    seen.add(node);
+
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        const found = visit(item, depth + 1);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    if (isCarouselElement(node)) return node;
+
+    const props = node.props;
+    if (!props || typeof props !== 'object') return null;
+
+    if (props.children !== undefined) {
+      const found = visit(props.children, depth + 1);
+      if (found) return found;
+    }
+
+    for (const key of Object.keys(props)) {
+      if (key === 'children' || key === 'games') continue;
+      const value = props[key];
+      if (!value || typeof value !== 'object') continue;
+      if ((value as any).$$typeof) {
+        const found = visit(value, depth + 1);
+        if (found) return found;
+      } else if (Array.isArray(value) && value.some((item) => item && typeof item === 'object' && (item as any).$$typeof)) {
+        const found = visit(value, depth + 1);
+        if (found) return found;
+      }
+    }
+
+    return null;
+  };
+
+  return visit(root, 0);
+};
+
+/*
+  Patches the output of a React element's render. Steam/Decky use both plain
+  function components and memo/forwardRef objects depending on the client
+  version, so handle both instead of assuming the type is always an object.
+ */
+const afterRender = (element: any, handler: (ret: any) => any) => {
+  if (!element?.type) return null;
+
+  if (typeof element.type === 'function') {
+    return afterPatch(element, 'type', (_: Record<string, unknown>[], ret?: any) => handler(ret));
+  }
+
+  if (typeof element.type === 'object') {
+    wrapReactType(element);
+    if (typeof element.type?.type === 'function') {
+      return afterPatch(element.type, 'type', (_: Record<string, unknown>[], ret?: any) => handler(ret));
+    }
+    if (typeof element.type?.render === 'function') {
+      return afterPatch(element.type, 'render', (_: Record<string, unknown>[], ret?: any) => handler(ret));
+    }
+  }
+
+  return null;
+};
+
 export const addHomePatch = (mounting = false, square = false, matchFeatured = false) => {
+  if (patch) {
+    removeHomePatch(true);
+  }
+
   if (square && appportraitClasses.InRecentGames) {
     addStyle('sgdb-square-capsules-home', `
       /* only select home page */
@@ -45,34 +127,35 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
 
   patch = routerHook.addPatch('/library/home', (props) => {
     afterPatch(props.children, 'type', (_: Record<string, unknown>[], ret?: any) => {
+      if (!ret) return ret;
+
       let cache2: any = null;
-      wrapReactType(ret);
-      afterPatch(ret.type, 'type', (_: Record<string, unknown>[], ret2?: any) => {
-        if (cache2) {
-          ret2 = cache2;
-          return ret2;
-        }
+      afterRender(ret, (ret2: any) => {
+        if (!ret2) return ret2;
+        if (cache2) return cache2;
 
         let cache3: any = null;
         const recents = findInReactTree(ret2, (x) => x?.props && ('autoFocus' in x.props) && ('showBackground' in x.props));
+        if (!recents) return ret2;
 
-        wrapReactType(recents);
-        afterPatch(recents.type, 'type', (_: Record<string, unknown>[], ret3?: any) => {
+        afterRender(recents, (ret3: any) => {
           cache2 = ret2;
+          if (!ret3) return ret3;
+          if (cache3) return cache3;
 
-          if (cache3) {
-            ret3 = cache3;
-            return ret3;
-          }
+          const p = findCarouselElement(ret3);
+          if (!p) return ret3;
 
-          const p = findInReactTree(ret3, (x) => x?.props?.games && x?.props.onItemFocus);
-          afterPatch(p, 'type', (_: Record<string, unknown>[], ret4?: any) => {
+          afterRender(p, (ret4: any) => {
             // const cache6: any[] = []; // cache carousel items
             cache3 = ret3;
+            if (!ret4) return ret4;
 
-            wrapReactType(ret4);
-            afterPatch(ret4.type, 'type', (_: Record<string, unknown>[], ret5?: any) => {
+            afterRender(ret4, (ret5: any) => {
+              if (!ret5) return ret5;
               const carouselProps = findInReactTree(ret5, (x) => x?.nItemHeight && x?.fnItemRenderer && x?.fnGetColumnWidth);
+              if (!carouselProps) return ret5;
+
               const itemHeight = carouselProps.nItemHeight;
               let hasSeparator = false;
               /*
@@ -84,22 +167,25 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
                 Can't get the index of the element from `fnItemRenderer`, so we just just check if the current
                 position of the item (`nLeft`) in the carousel is leftmost (0) or out of the screen (negative float)
               */
-              afterPatch(carouselProps, 'fnItemRenderer', (_: Record<string, unknown>[], ret6?: any) => {
-                if (ret6.props.nLeft <= 0 && ('bFeatured' in ret6.props)) {
-                  ret6.props.bFeatured = !matchFeatured;
-                }
+              if (typeof carouselProps.fnItemRenderer === 'function') {
+                afterPatch(carouselProps, 'fnItemRenderer', (_: Record<string, unknown>[], ret6?: any) => {
+                  if (!ret6?.props) return ret6;
+                  if (ret6.props.nLeft <= 0 && ('bFeatured' in ret6.props)) {
+                    ret6.props.bFeatured = !matchFeatured;
+                  }
 
-                // find the separator item if it's there
-                if (
-                  !('bFeatured' in ret6.props) &&
-                  ret6.props?.focusable === false &&
-                  ret6.props?.className?.includes(homeCarouselClasses.FeaturedSeparator)
-                ) {
-                  hasSeparator = true;
-                }
+                  // find the separator item if it's there
+                  if (
+                    !('bFeatured' in ret6.props) &&
+                    ret6.props?.focusable === false &&
+                    ret6.props?.className?.includes(homeCarouselClasses.FeaturedSeparator)
+                  ) {
+                    hasSeparator = true;
+                  }
 
-                return ret6;
-              });
+                  return ret6;
+                });
+              }
 
               /* Unminified version of `fnGetColumnWidth`:
                 if (index === 0 && showFeaturedItem) {
@@ -111,29 +197,31 @@ export const addHomePatch = (mounting = false, square = false, matchFeatured = f
                 }
               */
               let siblingWidth = 0;
-              afterPatch(carouselProps, 'fnGetColumnWidth', ([index], colWidth: number) => {
-                if (hasSeparator && index === 2) {
-                  siblingWidth = colWidth;
-                } else if (!hasSeparator && index === 1) {
-                  siblingWidth = colWidth;
-                }
-                return colWidth;
-              });
-              replacePatch(carouselProps, 'fnGetColumnWidth', ([index]) => {
-                // Leave horizontal grid as wide
-                if (index === 0 && !matchFeatured) return callOriginal;
+              if (typeof carouselProps.fnGetColumnWidth === 'function') {
+                afterPatch(carouselProps, 'fnGetColumnWidth', ([index], colWidth: number) => {
+                  if (hasSeparator && index === 2) {
+                    siblingWidth = colWidth;
+                  } else if (!hasSeparator && index === 1) {
+                    siblingWidth = colWidth;
+                  }
+                  return colWidth;
+                });
+                replacePatch(carouselProps, 'fnGetColumnWidth', ([index]) => {
+                  // Leave horizontal grid as wide
+                  if (index === 0 && !matchFeatured) return callOriginal;
 
-                /* this is how valve does it -.-
-                  height: a - parseInt(or().LabelHeight)
-                */
-                const capsuleHeight = itemHeight - parseInt(homeCarouselClasses.LabelHeight ?? '0');
-                // the separator item should not be changed
-                if (index === 1 && hasSeparator) {
-                  return callOriginal;
-                }
-                if (square) return capsuleHeight;
-                return siblingWidth ? siblingWidth : calculateDefaultCapsuleWidth(capsuleHeight);
-              });
+                  /* this is how valve does it -.-
+                    height: a - parseInt(or().LabelHeight)
+                  */
+                  const capsuleHeight = itemHeight - parseInt(homeCarouselClasses.LabelHeight ?? '0');
+                  // the separator item should not be changed
+                  if (index === 1 && hasSeparator) {
+                    return callOriginal;
+                  }
+                  if (square) return capsuleHeight;
+                  return siblingWidth ? siblingWidth : calculateDefaultCapsuleWidth(capsuleHeight);
+                });
+              }
               return ret5;
             });
             return ret4;
