@@ -40,7 +40,7 @@ Or by using the <picture><source media="(prefers-color-scheme: dark)" srcset="do
 
 # Credits
 **Early Testing:** Emenesu, Mr. Mendelli  
-**Development Help:** [SDH Discord](https://discord.gg/ZU74G2NJzk)  
+**Development Help:** [SDH Discord](https://deckbrew.xyz/discord)  
 **Localisation:**
 https://crowdin.com/project/decky-steamgriddb
 | Language | Translators | ![total progress](https://badges.crowdin.net/decky-steamgriddb/localized.svg) |
